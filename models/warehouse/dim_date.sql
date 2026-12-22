@@ -1,14 +1,37 @@
+-- มิติวันที่: 1 แถว = 1 วัน ครอบคลุมทุกวันในปีที่มีใบสั่งซื้อ ของทั้ง 2 ระบบ
+-- ปีงบประมาณในตัวอย่างนี้ให้ตรงกับปีปฏิทิน
+
+with orders as (
+    select order_date from {{ ref('stg_orders') }}
+    union all
+    select order_date from {{ ref('stg_legacy_orders') }}
+),
+
+bounds as (
+    select
+        date_trunc('year', min(order_date)) as first_day,
+        date_trunc('year', max(order_date)) + interval 1 year - interval 1 day as last_day
+    from orders
+),
+
+days as (
+    select cast(unnest(generate_series(first_day, last_day, interval 1 day)) as date) as full_date
+    from bounds
+)
+
 select
-    cast(strftime(d, '%Y%m%d') as bigint) as date_key,
-    d as full_date,
-    extract(year from d) as year,
-    extract(month from d) as month,
-    extract(day from d) as day,
-    strftime(d, '%B') as month_name,
-    extract(dow from d) as day_of_week,
-    strftime(d, '%A') as day_name,
+    cast(strftime(full_date, '%Y%m%d') as integer) as date_key,
+    full_date,
+    year(full_date) as year,
+    weekofyear(full_date) as year_week,
+    dayofyear(full_date) as year_day,
+    year(full_date) as fiscal_year,
+    'Q' || quarter(full_date) as fiscal_qtr,
+    month(full_date) as month,
+    monthname(full_date) as month_name,
+    isodow(full_date) as week_day,
+    dayname(full_date) as day_name,
+    isodow(full_date) <= 5 as day_is_weekday,
     current_timestamp as insertion_timestamp
-from (
-    select cast(range as date) as d
-    from range(date '2003-01-01', date '2007-01-01', interval 1 day)
-) dates
+from days
+order by date_key
