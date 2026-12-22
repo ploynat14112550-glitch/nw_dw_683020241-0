@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: northwind
+    schema: raw
+    tables:
+      - name: customer
+      - name: employees
+      - name: suppliers
+      - name: shippers
+      - name: products
+      - name: orders
+      - name: order_details
+      - name: legacy_orders
+      - name: legacy_order_details
